@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coût de production du blé</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: direct, concret, celui d'un voisin qui connaît ses chiffres ; on parle à l'agriculteur en « vous »
+   IDEA: la fiche de marge du centre de gestion, remise à plat et rendue vivante
+   PICTURE: la carte « votre coût de revient » en très grand dans le bandeau, qui bouge à chaque saisie
+   COLOUR and TYPE: vert champ profond, or blé, blanc ; rouge seulement pour une perte ; Archivo
+   LAYOUT: bandeau + carte résultat, puis 6 étapes numérotées en une colonne, barre de résultat collée en bas */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f150f);--ink:light-dark(#15200f,#eef1e8);--mut:light-dark(#5b6452,#a9b19f);--line:light-dark(#e2e3da,#283126);--panel:light-dark(#f5f6f0,#161d15);--field:#183d26;--field2:#22553a;--gold:#e3a92b;--gold2:light-dark(#fcf1d6,#3a2f12);--green:light-dark(#1d6a3a,#62c487);--red:light-dark(#b3261e,#ff7b6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip;padding-bottom:24px}
+.hero{background:var(--field);color:#f4f1e6;padding:clamp(28px,5vw,64px) 0 clamp(32px,5vw,56px);position:relative;overflow:hidden}
+.hero svg.rows{position:absolute;inset:auto 0 0 0;width:100%;height:46%;opacity:.16;pointer-events:none}
+.hin{position:relative;max-width:860px;margin:0 auto;padding-inline:max(4vw,16px);display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.brand{font-weight:700;color:var(--gold);font-size:15px;margin:0 0 10px}
+.hero h1{font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0 0 14px;font-weight:800;text-wrap:balance}
+.hero p.lead{font-size:18px;margin:0 0 20px;color:#dfe6d8;max-width:34em}
+.ticks{list-style:none;padding:0;margin:0 0 24px;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;color:#dfe6d8}
+.ticks li::before{content:"✓ ";color:var(--gold);font-weight:800}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--gold);color:#1d1606;font-weight:800;font-size:17px;border:0;border-radius:12px;padding:14px 22px;min-height:52px;text-decoration:none;cursor:pointer}
+.live{background:#fffdf6;color:#15200f;border-radius:18px;padding:22px;box-shadow:0 18px 40px rgba(0,0,0,.28)}
+.live .lab{font-size:14px;font-weight:700;color:#5b6452}
+.live .huge{font-size:clamp(52px,8vw,76px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;margin:6px 0 2px}
+.live .huge small{font-size:.38em;font-weight:700}
+.live .line{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #e7e4d6;padding:9px 0 0;margin-top:10px;font-size:15px}
+.live .line b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.live .note{font-size:13px;color:#5b6452;margin-top:10px}
+.wrap{max-width:860px;margin:0 auto;padding:28px max(4vw,16px) 40px}
+.intro{background:var(--gold2);border-radius:12px;padding:14px 16px;font-size:15px;margin-bottom:26px}
+.step{border:1px solid var(--line);border-radius:16px;padding:clamp(16px,3vw,26px);margin-bottom:20px;background:var(--bg)}
+.sh{display:flex;gap:14px;align-items:flex-start;margin-bottom:14px}
+.num{flex:none;width:38px;height:38px;border-radius:50%;background:var(--field);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px}
+.sh h2{margin:4px 0 2px;font-size:22px;line-height:1.2}
+.sh p{margin:0;color:var(--mut);font-size:15px}
+.sub{margin-left:auto;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;padding-top:6px}
+.sub span{display:block;font-size:12px;font-weight:600;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;align-items:end}
+.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);font-weight:600}
+.f em{font-style:normal;font-weight:400;font-size:13px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid light-dark(#c9cbbf,#3a4436);border-radius:10px;padding:10px 12px;min-height:48px;width:100%}
+input:focus,select:focus,button:focus-visible,.chip:focus-within{outline:3px solid var(--gold);outline-offset:1px}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+.unit{position:relative}.unit input{padding-right:54px}.unit i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--mut);font-size:14px;pointer-events:none}
+button{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;cursor:pointer}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+.chip{position:relative;border:2px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;display:block}
+.chip input{position:absolute;opacity:0;pointer-events:none}
+.chip b{display:block;font-size:16px}.chip span{display:block;color:var(--mut);font-size:13px}
+.chip strong{display:block;margin-top:6px;font-variant-numeric:tabular-nums}
+.chip:has(input:checked){border-color:var(--field2);background:light-dark(#eef6ef,#16291c)}
+.hint{color:var(--mut);font-size:14px;margin:10px 0 0}
+.rows{display:flex;flex-direction:column;gap:12px}
+.row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.3fr) repeat(4,minmax(0,1fr)) 44px;gap:8px;align-items:end;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.row .meta{grid-column:1/-1;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px}
+.row .meta b{color:var(--ink);font-variant-numeric:tabular-nums}
+.row .tit{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.del{padding:0;width:44px;font-size:20px;line-height:1}.del .dt{display:none}
+.combo{position:relative}.combo input{padding-right:46px;text-align:left}
+.cbtn{position:absolute;right:1px;top:1px;bottom:1px;width:44px;min-height:0;border:0;border-radius:0 10px 10px 0;background:transparent;font-size:18px;padding:0}
+.clist{display:none;position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:320px;overflow:auto;margin:0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--ink);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);min-width:260px}
+.clist.open{display:block}
+.clist li{padding:10px;border-radius:6px;cursor:pointer;font-size:15px;color:var(--ink);font-weight:400}
+.clist li.act,.clist li:hover{background:var(--gold2)}
+.clist li.g{font-size:12px;font-weight:700;color:var(--mut);cursor:default;padding:10px 10px 2px;background:none}
+.clist li.none{color:var(--mut);cursor:default;background:none}
+.add{margin-top:12px;border-style:dashed;width:100%}
+.units{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:16px}
+.u{background:var(--gold2);border-radius:10px;padding:10px 6px;text-align:center}
+.u span{display:block;font-size:12px;color:var(--mut);font-weight:600}
+.u b{font-size:21px;font-variant-numeric:tabular-nums}
+details{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:700;font-size:15px;min-height:36px;display:flex;align-items:center}
+.prow{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,1fr) minmax(0,.8fr);gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.prow .nm{font-weight:700}.prow .nm span{display:block;font-weight:400;font-size:13px;color:var(--mut)}
+.stp{display:flex;align-items:center;gap:4px}
+.stp button{width:44px;height:48px;padding:0;font-size:20px}.stp output{min-width:28px;text-align:center;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.prow .c{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.res{background:var(--field);color:#f4f1e6;border-radius:18px;padding:clamp(18px,3vw,30px);margin-top:0}
+.divider{display:flex;align-items:center;gap:16px;margin:48px 0 22px}
+.divider::before,.divider::after{content:"";flex:1;height:6px;border-radius:3px;background:var(--gold)}
+.divider span{font-weight:800;font-size:20px;color:var(--field2);white-space:nowrap}
+.nratio{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 20px;align-items:start;background:#fffdf6;color:#15200f;border-radius:14px;padding:18px;margin-bottom:18px;border-left:8px solid #b3261e}
+.nratio.ok{border-left-color:#1d6a3a}
+.nratio .nv{text-align:center;min-width:110px}
+.nratio .nv b{display:block;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
+.nratio .nv span{font-size:13px;font-weight:700;color:#5b6452}
+.nratio h3{margin:0 0 6px;font-size:19px}
+.nratio p{margin:0 0 8px;font-size:15px;color:#2c3526}.nratio p:last-child{margin-bottom:0}
+@media(max-width:600px){.nratio{grid-template-columns:minmax(0,1fr)}.nratio .nv{text-align:left}}
+.res h2{margin:0 0 6px;font-size:26px}
+.verdict{font-size:18px;margin:0 0 18px;color:#dfe6d8;max-width:40em}
+.verdict b{color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.kpi{background:#fffdf6;color:#15200f;border-radius:14px;padding:18px 16px;border:3px solid var(--gold)}
+.kpi span{display:block;font-size:15px;font-weight:800;color:#15200f}
+.kpi b{display:block;margin-top:4px;font-size:clamp(28px,3.6vw,38px);line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi.p b{color:#1d6a3a}.kpi.n b{color:#b3261e}
+.paper{background:var(--bg);color:var(--ink);border-radius:14px;padding:clamp(14px,2.5vw,22px)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.kv span{flex:1}.kv b{font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
+.kv.t{font-weight:800;border-bottom:0}
+.sec{margin:18px 0 2px;font-size:14px;font-weight:800;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.sec:first-child{margin-top:0}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.bl{font-size:13px;color:var(--mut);font-weight:700;margin:10px 0 4px;display:flex;justify-content:space-between}
+.track{display:flex;height:24px;border-radius:6px;overflow:hidden;background:var(--line)}
+.track i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mut);margin-top:8px}
+.legend s{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.sens{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px;margin-top:6px}
+.sens th,.sens td{padding:10px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+.sens th{font-size:13px;color:var(--mut)}.sens th:first-child,.sens td:first-child{text-align:left}
+.sens td.cur{outline:2px solid var(--gold);outline-offset:-2px;font-weight:800}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.pitch{border:2px solid var(--gold);border-radius:16px;padding:clamp(16px,3vw,24px);margin-top:22px;background:var(--gold2)}
+.pitch h3{margin:0 0 10px;font-size:22px;line-height:1.2}.pitch p{margin:0 0 12px;max-width:62em}.pitch .cta{margin-top:6px}
+.small{font-size:13px;color:var(--mut);margin-top:18px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--field);color:#fff;padding:10px max(4vw,14px);display:flex;align-items:center;gap:14px;justify-content:center;box-shadow:0 -8px 24px rgba(0,0,0,.2);transition:transform .25s}
+.bar.hide{transform:translateY(110%)}
+.bar .bk{display:flex;flex-direction:column;line-height:1.15}
+.bar .bk span{font-size:12px;color:#cfd9c8}.bar .bk b{font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar .cta{min-height:44px;padding:8px 16px;font-size:15px}
+@media(min-width:1240px){.wrap{max-width:1180px}.hin{max-width:1180px}#els{columns:2;column-gap:14px}#els .el{break-inside:avoid;margin-bottom:14px}#fol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}#phy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}#phy .prow:nth-last-child(2){border-bottom:0}.intro{max-width:none}}
+@media(max-width:820px){.hin{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row .p0,.row .md{grid-column:1/-1}.del{grid-column:1/-1;width:auto;font-size:15px;min-height:40px}.del .dx{display:none}.del .dt{display:inline}.units{grid-template-columns:repeat(3,minmax(0,1fr))}.row .tit{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.kpis{grid-template-columns:minmax(0,1fr)}.prow{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}.prow .pp{grid-column:1}.prow .c{grid-column:2}.bar{justify-content:space-between}.bar .cta{display:none}.sens{font-size:13px}.sub{display:none}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar,.track i{transition:none}}
+@media(prefers-reduced-motion:no-preference){.track i{transition:width .3s}}
+.el{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--panel)}
+.el.off{background:var(--bg)}
+.elh{display:flex;align-items:center;gap:12px}
+.bdg{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px}
+.el.off .bdg{opacity:.45}
+.elh .t{flex:1}.elh .t b{display:block;font-size:18px}.elh .t span{font-size:13px;color:var(--mut)}
+.elh .ec{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sw{position:relative;width:56px;height:32px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:1;min-height:0}
+.sw span{position:absolute;inset:0;border-radius:20px;background:light-dark(#c9cbbf,#3a4436);transition:background .2s}
+.sw span::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw input:checked+span{background:var(--field2)}.sw input:checked+span::after{transform:translateX(24px)}
+.sw input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.elb{margin-top:14px;display:flex;flex-direction:column;gap:10px}
+.eline{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px 14px;align-items:end;padding-bottom:12px;border-bottom:1px dashed var(--line)}
+.eline .fm{grid-column:1/-1}
+.eline:has(.lx) .fm{grid-column:1/3}
+.eline .lx{grid-column:3;justify-self:end;align-self:end;min-height:48px}
+.eline .lx .dt{margin-left:6px;font-size:14px;display:none}.eline .lx{width:48px;padding:0;font-size:20px}
+@media(max-width:700px){.eline .lx .dt{display:inline}.eline .lx{width:auto;font-size:15px}}
+.eline.inc .fa,.eline.inc .fp{display:none}
+.eline .lc{grid-column:1/-1;margin-top:0}
+.cust{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,1.2fr);gap:10px 14px;align-items:end;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:10px}
+.cust input[type=text]{text-align:left}
+@media(max-width:700px){.cust{grid-template-columns:minmax(0,1fr)}}
+.eline .lc b{color:var(--ink)}
+.nt{color:var(--field2);font-weight:600}
+.eline .f{white-space:nowrap}
+.elb .add{margin-top:0}
+.el.off .elb,.el.off .gauge,.el.off .calc{display:none}
+.gauge{margin-top:12px}
+.gt{position:relative;height:12px;border-radius:6px;background:var(--line)}
+.gt .ref{position:absolute;top:0;bottom:0;background:light-dark(rgba(29,106,58,.2),rgba(98,196,135,.25));border-radius:6px}
+.gt .val{position:absolute;top:-4px;width:4px;height:20px;border-radius:2px;background:var(--ink)}
+.gl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:6px;gap:8px}
+.calc{font-size:13px;color:var(--mut);margin-top:8px}
+.fo{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,110px) minmax(0,70px);gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.fo:last-child{border-bottom:0}
+.fo .nm b{display:block}.fo .nm span{font-size:13px;color:var(--mut)}
+.fo .c{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fo.off .stp,.fo.off .pp,.fo.off .c{display:none}
+.fo.off{grid-template-columns:auto minmax(0,1fr)!important}
+.mix{display:flex;gap:10px;align-items:center;margin-top:12px;font-size:15px;cursor:pointer}
+.mix input{width:22px;height:22px;min-height:0;accent-color:#22553a}
+.sal{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.salh{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}
+.salh span{font-weight:800;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.eline{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.eline .fm,.eline:has(.lx) .fm{grid-column:1/-1}.eline .lx{grid-column:1/-1;grid-row:auto;order:9;justify-self:stretch;min-height:40px}.eline .fa{grid-column:1/-1;order:3}.eline .lc{order:4}.fo{grid-template-columns:auto minmax(0,1fr) auto;row-gap:8px}.fo .stp{grid-column:2}.fo .pp{grid-column:2/4}.fo .c{grid-column:3;grid-row:1}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <svg class="rows" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#e3a92b" stroke-width="3"><path id="r1" d="M-50 300 Q600 40 1250 300"/><use href="#r1" transform="translate(0 40)"/><use href="#r1" transform="translate(0 80)"/><use href="#r1" transform="translate(0 120)"/><use href="#r1" transform="translate(0 160)"/></g></svg>
+  <div class="hin">
+    <div>
+      <p class="brand">OligoPlus · Calculateur gratuit</p>
+      <h1>Combien vous coûte vraiment une tonne de blé&nbsp;?</h1>
+      <p class="lead">Calculez votre coût de production et votre marge nette à l'hectare, poste par poste, en 3 minutes.</p>
+      <ul class="ticks"><li>Moyennes déjà remplies</li><li>Résultat en direct</li></ul>
+      <a class="cta" href="#s2">Commencer le calcul ↓</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="intro">Toutes les cases sont <b>déjà remplies avec des moyennes</b>. Modifiez seulement ce que vous connaissez, le reste peut rester tel quel.</p>
+
+  <section class="step" id="s2">
+    <div class="sh"><div class="num">1</div><div><h2>Implantation</h2><p>Comment semez-vous votre blé&nbsp;?</p></div><div class="sub" id="sub2"></div></div>
+    <div class="chips" id="tech"></div>
+    <div class="grid">
+      <label class="f">Travail du sol + semis<span class="unit"><input id="impl" type="number" step="5" inputmode="decimal"><i>€/ha</i></span></label>
+      <label class="f">Semences (achat)<span class="unit"><input id="sem" type="number" step="5" inputmode="decimal"><i>€/ha</i></span></label>
+    </div>
+    <p class="hint" id="techHint"></p>
+  </section>
+
+  <section class="step" id="s3">
+    <div class="sh"><div class="num">2</div><div><h2>Fertilisation</h2><p>Élément par élément : combien d'unités vous apportez sur la campagne, et sous quelle forme.</p></div><div class="sub" id="sub3"></div></div>
+    <div id="els"></div>
+    <details>
+      <summary>Coût d'un passage d'épandage</summary>
+      <div class="grid" style="margin-top:10px">
+        <label class="f">Épandeur à engrais<span class="unit"><input id="cE" type="number" step="1" inputmode="decimal"><i>€/ha</i></span></label>
+        <label class="f">Pulvérisateur<span class="unit"><input id="cF" type="number" step="1" inputmode="decimal"><i>€/ha</i></span></label>
+        <label class="f">Fumier, lisier, compost<span class="unit"><input id="cM" type="number" step="1" inputmode="decimal"><i>€/ha</i></span></label>
+      </div>
+    </details>
+  </section>
+
+  <section class="step" id="s4">
+    <div class="sh"><div class="num">3</div><div><h2>Foliaire et biostimulants</h2><p>Cochez ce que vous pulvérisez sur le blé. Pas besoin de connaître la composition exacte.</p></div><div class="sub" id="sub4"></div></div>
+    <div id="fol"></div>
+    <label class="mix"><input type="checkbox" id="folMix"> Je les passe en même temps qu'un traitement (pas de passage en plus)</label>
+  </section>
+
+  <section class="step" id="s5">
+    <div class="sh"><div class="num">4</div><div><h2>Protection des cultures</h2><p>Nombre de passages et prix moyen d'un passage, produit et pulvérisation compris.</p></div><div class="sub" id="sub5"></div></div>
+    <div id="phy"></div>
+  </section>
+
+  <section class="step" id="s6">
+    <div class="sh"><div class="num">5</div><div><h2>Récolte, main d'œuvre et charges fixes</h2><p>Ce qui bouge peu d'une année sur l'autre.</p></div><div class="sub" id="sub6"></div></div>
+    <div class="grid" id="fixes"></div>
+    <div class="sal">
+      <div class="salh"><b>Salariés</b><span id="salCost"></span></div>
+      <div class="grid">
+        <div class="f">Nombre de salariés<div class="stp"><button type="button" data-sal="-1" aria-label="Un salarié de moins">−</button><output id="salN">0</output><button type="button" data-sal="1" aria-label="Un salarié de plus">+</button></div></div>
+        <label class="f">Taux horaire chargé<span class="unit"><input id="salT" type="number" step="0.5" inputmode="decimal"><i>€/h</i></span></label>
+        <label class="f">Heures/an sur le blé, par salarié<span class="unit"><input id="salH" type="number" step="10" inputmode="decimal"><i>h/an</i></span></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="step" id="s1">
+    <div class="sh"><div class="num">6</div><div><h2>Votre blé</h2><p>Surface, rendement et prix de vente.</p></div></div>
+    <div class="grid">
+      <label class="f">Surface en blé<span class="unit"><input id="surf" type="number" step="1" inputmode="decimal"><i>ha</i></span></label>
+      <label class="f">Rendement<span class="unit"><input id="rdt" type="number" step="0.1" inputmode="decimal"><i>t/ha</i></span></label>
+      <label class="f">Prix de vente<span class="unit"><input id="prix" type="number" step="1" inputmode="decimal"><i>€/t</i></span></label>
+      <label class="f">Aides PAC<span class="unit"><input id="pac" type="number" step="1" inputmode="decimal"><i>€/ha</i></span></label>
+      <label class="f">Vente de paille (facultatif)<span class="unit"><input id="paille" type="number" step="1" inputmode="decimal"><i>€/ha</i></span></label>
+    </div>
+  </section>
+
+  <div class="divider" aria-hidden="true"><span>Votre résultat ↓</span></div>
+  <section class="res" id="resultats">
+    <p class="verdict" id="verdict"></p>
+    <div class="kpis" id="kpis"></div>
+    <div class="nratio" id="nratio"></div>
+    <div class="paper">
+      <div class="paperg"><div><div id="bars"></div>
+      <div id="kv" style="margin-top:18px"></div></div><div>
+      <div class="sec" style="margin-top:22px">Et si le prix ou le rendement changeait&nbsp;? Marge nette en €/ha</div>
+      <div style="overflow-x:auto"><table class="sens" id="sens"></table></div></div></div>
+
+    </div>
+  </section>
+
+  <section class="pitch">
+    <h3>On observe au global que les rendements stagnent, voire diminuent, depuis 30 ans, alors que les charges ne font qu'augmenter.</h3>
+    <p>N'envisager le gain de marge à l'hectare qu'au travers de la réduction des charges n'est pas une solution viable.</p>
+    <p>Il existe aujourd'hui des techniques simples à mettre en place pour un équilibre sol/plante, qui permettent de mieux valoriser les engrais, de réduire les pertes de rendement liées au stress hydrique et de viser un gain durable de rendement et de marge.</p>
+    <a class="cta" id="ctaLink" href="#">Être rappelé par un expert</a>
+  </section>
+
+  <p class="small">Prix des engrais : relevé de prix du 2 décembre 2026, complété d'estimations pour les produits absents, charges et aides PAC : moyennes indicatives. Vos chiffres réels priment. Ce calcul ne remplace pas l'avis de votre centre de gestion.</p>
+</main>
+
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const num=v=>{const x=parseFloat(v);return isFinite(x)?x:0};
+const eur=v=>Math.round(v).toLocaleString('fr-FR')+' €';
+const fmt=(v,d=0)=>v.toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:d});
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v)).toLocaleString('fr-FR')+' €';
+const CTA_URL='';
+if(CTA_URL){$('ctaLink').href=CTA_URL}
+
+// Forme : [id, nom, mode de passage (E épandeur, F pulvé, M fumier, - aucun), €/unité]
+const ELS=[
+ {k:'N',lab:'Azote',u:'N',col:'#2f6fb0',ref:[160,220],max:280,on:true,v:180,f:'an27',n:3,
+  forms:[['an27','Ammonitrate 27','E',1.74],['an','Ammonitrate 33,5','E',1.79],['sol','Solution azotée 39','F',1.23],['uree','Urée 46','E',1.27],['sulfan','Sulfan 24 + 18 SO3','E',2.08,'Compte aussi le soufre'],['ns','Ammonitrate soufré 27 + 12 SO3','E',2.00,'Compte aussi le soufre'],['org','Fumier, lisier, digestat','M',0.80],['autre','Autre produit (à préciser)','X',0]],
+  tip:"Additionnez tous les apports d'azote de la campagne, organiques compris."},
+ {k:'P',lab:'Phosphore',u:'P2O5',col:'#8a5cb8',ref:[40,70],max:120,on:true,v:50,f:'pk',n:1,
+  forms:[['pk','PK 0-20-30','E',2.79,'Compte aussi la potasse'],['pks','PK 0-20-20 + 9 SO3','E',2.74,'Compte aussi potasse et soufre'],['npk','NPK 15-15-15 + 10 SO3','E',2.90,'Compte aussi potasse et soufre'],['tsp','Super triple 45 (TSP)','E',1.55],['dap','DAP 18-46','E',1.47],['org','Fumier, compost','M',0.50],['inc','Déjà apporté par un autre engrais','-',0],['autre','Autre produit (à préciser)','X',0]],
+  tip:"Entretien courant : 40 à 70 unités, selon l'analyse de sol. Avec un NPK, l'azote qu'il apporte se compte dans la carte Azote."},
+ {k:'K',lab:'Potasse',u:'K2O',col:'#c0563b',ref:[40,80],max:150,on:true,v:75,f:'inc',n:1,
+  forms:[['inc','Déjà dans mon PK ou NPK','-',0],['kcl','Chlorure de potasse 60','E',0.64],['sop','Sulfate de potasse 50 + 45 SO3','E',1.53,'Compte aussi le soufre'],['patent','Patentkali','E',1.93,'Compte aussi soufre et magnésium'],['korn','Korn-Kali','E',0.96,'Compte aussi soufre et magnésium'],['org','Fumier, compost','M',0.40],['autre','Autre produit (à préciser)','X',0]],
+  tip:"Si vous avez choisi un PK ou un NPK au phosphore, laissez « déjà dans mon PK ou NPK »."},
+ {k:'S',lab:'Soufre',u:'SO3',col:'#c9a10f',ref:[30,60],max:100,on:false,v:40,f:'inc',n:1,
+  forms:[['inc','Déjà dans un autre engrais','-',0,'Azote soufré, PK soufré, sulfate de potasse…'],['s99','Soufre élémentaire 99 %','E',0.34],['kies','Kiésérite','E',0.74,'Compte aussi le magnésium'],['smg','Sulfate de magnésie','E',1.06,'Compte aussi le magnésium'],['gyp','Gypse','E',0.47,'Compte aussi le calcium'],['sa',"Sulfate d'ammoniaque",'E',0.63],['ats','Thiosulfate, liquide','F',0.62],['autre','Autre produit (à préciser)','X',0]],
+  tip:"Le soufre élémentaire agit lentement : à apporter avant le besoin, pas en rattrapage."},
+ {k:'Mg',lab:'Magnésium',u:'MgO',col:'#2e9a86',ref:[0,40],max:80,on:false,v:30,f:'kies',n:1,
+  forms:[['kies','Kiésérite','E',1.54,'Compte aussi le soufre'],['smg','Sulfate de magnésie','E',1.68,'Compte aussi le soufre'],['dolo','Dolomie','E',0.39,'Compte aussi le calcium'],['inc','Déjà dans un autre produit','-',0],['autre','Autre produit (à préciser)','X',0]],
+  tip:"Rarement limitant sur blé, sauf sols sableux ou acides."},
+ {k:'Ca',lab:'Calcium',u:'CaO',col:'#7d7f78',ref:[0,500],max:1200,on:false,v:300,f:'chaux',n:1,
+  forms:[['chaux','Chaux (94 CaO)','E',0.24],['carb','Carbonate de calcium','E',0.10],['dolo','Dolomie','E',0.23,'Compte aussi le magnésium'],['gyp','Gypse','E',0.63,'Compte aussi le soufre, ne remonte pas le pH'],['ecume','Écumes de sucrerie','M',0.05],['inc','Déjà dans un autre produit','-',0],['autre','Autre produit (à préciser)','X',0]],
+  tip:"Un chaulage dure plusieurs années : mettez la part d'une année (ex. 1 200 unités tous les 4 ans = 300)."}
+];
+const FOL=[
+ ['oligo','Oligo-éléments',"Manganèse, zinc, cuivre : corrigent les carences, surtout en sol calcaire",1,12],
+ ['bio','Biostimulant, acides aminés',"Aide le blé à passer un stress : froid, sec, après un désherbage",1,20],
+ ['alg',"Extraits d'algues","Favorisent l'enracinement et la reprise en sortie d'hiver",1,15],
+ ['nf','Azote foliaire',"Urée pulvérisée en fin de cycle pour gagner en protéines",1,15],
+ ['sf','Soufre foliaire',"Complément rapide si le blé jaunit",1,10],
+ ['mgf','Magnésium foliaire',"Sulfate de magnésium pulvérisé",1,8],
+ ['nsp',"Produit du commerce, je ne sais pas ce qu'il contient","Indiquez juste son prix par hectare",1,20]
+];
+const PHY=[['herb','Herbicide','Automne et/ou printemps',3,35],['fong','Fongicide','T1, T2, T3',2,60],['reg','Régulateur','Raccourcisseur',1,20],['ins','Insecticide','Pucerons, cécidomyie',1,15]];
+const TECH=[['lab','Labour','labour + semis combiné',120,"Labour 80 €/ha + semis combiné 40 €/ha."],['tcs','TCS','1 déchaumage + semis combiné',75,"Déchaumage 35 €/ha + semis combiné 40 €/ha."],['sd','Semis direct','semoir + glyphosate',85,"Moins de passages et de GNR, mais demande de la technicité."],['vol','À la volée','épandage + enfouissement',65,"Pas cher, mais levée irrégulière : prévoyez 20 à 30 % de semences en plus."]];
+const FIX=[['recolte','Récolte (moisson + transport)',150],['meca','Autre matériel',100,"interculture, entretien"],['mo','Votre rémunération',150,"mettez 0 si vous ne la comptez pas"],['ferm','Fermage',220],['fg','Frais généraux et assurances',170]];
+const MODEC={E:'cE',F:'cF',M:'cM'};
+const DEF={surf:100,rdt:7.5,prix:200,pac:180,paille:0,tech:'tcs',impl:75,sem:110,cE:14,cF:15,cM:70,
+  el:Object.fromEntries(ELS.map(e=>[e.k,{on:e.on,lines:[{v:e.v,f:e.f,n:e.n,pr:e.forms.find(x=>x[0]===e.f)[3]}]}])),
+  fol:Object.fromEntries(FOL.map(f=>[f[0],{on:false,n:f[3],p:f[4]}])),folMix:true,
+  phy:Object.fromEntries(PHY.map(p=>[p[0],{n:p[3],p:p[4]}])),
+  fix:Object.fromEntries(FIX.map(f=>[f[0],f[2]])),sal:{n:0,t:20,h:300}};
+let S;
+try{S=JSON.parse(localStorage.getItem('coutble-ad7'))}catch(e){}
+if(!S||!S.el)S=JSON.parse(JSON.stringify(DEF));
+Object.values(S.el).forEach(o=>{if(!o.lines){o.lines=[{v:o.v,f:o.f,n:o.n,pr:o.pr}]}});
+const form=(e,id)=>e.forms.find(x=>x[0]===id)||e.forms[0];
+const lmode=(fm,l)=>fm[2]==='X'?(l.m||'E'):fm[2];
+
+$('tech').innerHTML=TECH.map(t=>`<label class="chip"><input type="radio" name="tech" value="${t[0]}"><b>${t[1]}</b><span>${t[2]}</span><strong>~${t[3]} €/ha</strong></label>`).join('');
+$('fixes').innerHTML=FIX.map(f=>`<label class="f">${f[1]}${f[3]?`<em>${f[3]}</em>`:''}<span class="unit"><input type="number" step="1" inputmode="decimal" data-fix="${f[0]}"><i>€/ha</i></span></label>`).join('');
+
+function lineHtml(e,o,j){const nl=S.el[e.k].lines.length,inc=form(e,o.f)[2]==='-';return `<div class="eline${inc?' inc':''}">
+    <label class="f fm">Produit<select data-el="${e.k}" data-j="${j}" data-x="f">${e.forms.map(x=>`<option value="${x[0]}"${x[0]===o.f?' selected':''}>${x[1]}</option>`).join('')}</select></label>
+    ${nl>1?`<button type="button" class="lx" data-lx="${e.k}" data-j="${j}" aria-label="Retirer ce produit"><span class="dx">×</span><span class="dt">Retirer ce produit</span></button>`:''}
+    <label class="f fu">Unités<span class="unit"><input type="number" step="5" inputmode="decimal" data-el="${e.k}" data-j="${j}" data-x="v" value="${o.v}"><i>u ${e.u}</i></span></label>
+    <div class="f fa">Apports<div class="stp"><button type="button" data-ap="${e.k}" data-j="${j}" data-d="-1" aria-label="Un apport de moins">−</button><output id="ap_${e.k}_${j}">${o.n}</output><button type="button" data-ap="${e.k}" data-j="${j}" data-d="1" aria-label="Un apport de plus">+</button></div></div>
+    ${o.f==='autre'?`<label class="f fp">Prix du produit<span class="unit"><input type="number" step="5" inputmode="decimal" data-el="${e.k}" data-j="${j}" data-x="pt" value="${o.pt??''}" placeholder="ex. 500"><i>€/t</i></span></label>
+    <div class="cust"><label class="f">Nom du produit<input type="text" data-el="${e.k}" data-j="${j}" data-x="nm" value="${esc(o.nm||'')}" placeholder="Ex. : 26 N + 32 SO3"></label>
+    <label class="f">Teneur en ${e.u}<span class="unit"><input type="number" step="0.5" inputmode="decimal" data-el="${e.k}" data-j="${j}" data-x="ti" value="${o.ti??''}" placeholder="ex. 27"><i>%</i></span></label>
+    <label class="f">Épandu avec<select data-el="${e.k}" data-j="${j}" data-x="m"><option value="E"${(o.m||'E')==='E'?' selected':''}>Épandeur à engrais</option><option value="F"${o.m==='F'?' selected':''}>Pulvérisateur</option><option value="M"${o.m==='M'?' selected':''}>Épandeur fumier ou tonne</option></select></label></div>`:
+    `<label class="f fp">Prix par unité<span class="unit"><input type="number" step="0.05" inputmode="decimal" data-el="${e.k}" data-j="${j}" data-x="pr" value="${o.pr}"><i>€/u</i></span></label>`}
+    <div class="calc lc" id="cc_${e.k}_${j}"></div></div>`}
+function drawEls(){
+  $('els').innerHTML=ELS.map(e=>{const o=S.el[e.k];return `<div class="el${o.on?'':' off'}" id="el_${e.k}">
+   <div class="elh"><div class="bdg" style="background:${e.col}">${e.k}</div><div class="t"><b>${e.lab}</b><span>unités ${e.u}/ha</span></div><div class="ec" id="ec_${e.k}"></div>
+    <label class="sw" title="J'en apporte"><input type="checkbox" data-on="${e.k}"${o.on?' checked':''} aria-label="J'apporte du ${e.lab.toLowerCase()}"><span></span></label></div>
+   <div class="elb">${o.lines.map((l,j)=>lineHtml(e,l,j)).join('')}
+    <button type="button" class="add" data-addl="${e.k}">+ Ajouter un autre produit</button></div>
+   <div class="gauge"><div class="gt"><div class="ref" style="left:${e.ref[0]/e.max*100}%;width:${(e.ref[1]-e.ref[0])/e.max*100}%"></div><div class="val" id="gv_${e.k}"></div></div>
+    <div class="gl"><span>0</span><span id="gtot_${e.k}"></span><span>${e.max} u</span></div></div>
+   <div class="calc">${e.tip}</div></div>`}).join('');
+}
+function drawFol(){
+  $('fol').innerHTML=FOL.map(f=>{const o=S.fol[f[0]];return `<div class="fo${o.on?'':' off'}" id="fo_${f[0]}">
+   <label class="sw"><input type="checkbox" data-fo="${f[0]}"${o.on?' checked':''} aria-label="J'utilise : ${f[1]}"><span></span></label>
+   <div class="nm"><b>${f[1]}</b><span>${f[2]}</span></div>
+   <div class="stp"><button type="button" data-fs="${f[0]}" data-d="-1" aria-label="Une application de moins">−</button><output id="fn_${f[0]}">${o.n}</output><button type="button" data-fs="${f[0]}" data-d="1" aria-label="Une application de plus">+</button></div>
+   <label class="f pp"><span class="unit"><input type="number" step="1" inputmode="decimal" aria-label="${f[1]} : prix par application" data-fp="${f[0]}" value="${o.p}"><i>€/appl.</i></span></label>
+   <div class="c" id="fc_${f[0]}"></div></div>`}).join('');
+}
+function drawPhy(){
+  $('phy').innerHTML=PHY.map(p=>`<div class="prow">
+    <div class="nm">${p[1]}<span>${p[2]}</span></div>
+    <div class="stp"><button type="button" data-step="${p[0]}" data-d="-1" aria-label="Un passage de moins">−</button><output id="pn_${p[0]}">${S.phy[p[0]].n}</output><button type="button" data-step="${p[0]}" data-d="1" aria-label="Un passage de plus">+</button></div>
+    <label class="f pp"><span class="unit"><input type="number" step="1" inputmode="decimal" aria-label="${p[1]} : prix d'un passage" data-ph="${p[0]}" value="${S.phy[p[0]].p}"><i>€/pass.</i></span></label>
+    <div class="c" id="ph_${p[0]}"></div></div>`).join('');
+}
+function fill(){
+  drawEls();drawFol();drawPhy();
+  document.querySelectorAll('[data-fix]').forEach(x=>x.value=S.fix[x.dataset.fix]??0);
+  ['surf','cE','cF','cM','rdt','prix','pac','paille','impl','sem'].forEach(k=>$(k).value=S[k]);
+  $('salN').textContent=S.sal.n;$('salT').value=S.sal.t;$('salH').value=S.sal.h;$('folMix').checked=S.folMix;
+  document.querySelectorAll('input[name=tech]').forEach(x=>x.checked=x.value===S.tech);
+  calc();
+}
+
+let last='';
+function calc(){
+  let ferti=0;const lines=[];
+  ELS.forEach(e=>{const o=S.el[e.k];
+    $('el_'+e.k).classList.toggle('off',!o.on);
+    if(!o.on){$('ec_'+e.k).textContent='';return}
+    let tot=0,cost=0;
+    o.lines.forEach((l,j)=>{const fm=form(e,l.f),md=lmode(fm,l);if(l.f==='autre')l.pr=num(l.ti)>0?num(l.pt)/(num(l.ti)*10):0;const inc0=l.f==='autre'&&!(num(l.ti)>0&&num(l.pt)>0),pass=md==='-'||inc0?0:num(l.n)*num(S[MODEC[md]]),c=num(l.v)*num(l.pr)+pass;tot+=num(l.v);cost+=c;
+      const cc=$('cc_'+e.k+'_'+j);if(cc)cc.innerHTML=l.f==='autre'&&!(num(l.ti)>0&&num(l.pt)>0)?'Indiquez la teneur et le prix du produit pour calculer son coût.':md==='-'?`Déjà payé avec l'autre engrais : 0 € en plus.${fm[4]?' '+fm[4]+'.':''}`:`${fmt(num(l.v))} u × ${fmt(num(l.pr),2)} €${l.f==='autre'?' (soit '+fmt(num(l.v)/(num(l.ti)/100))+' kg/ha de produit)':''} + ${fmt(num(l.n))} passage${num(l.n)>1?'s':''} = <b>${eur(c)}/ha</b>${fm[4]?`<br><span class="nt">${fm[4]} : dans sa carte, choisissez « déjà dans un autre engrais ».</span>`:''}`;
+      lines.push(`${e.lab} ${fmt(num(l.v))} u ${e.u} (${l.f==='autre'?(l.nm||'autre produit'):fm[1]}, ${fmt(num(l.n))} apport(s))`)});
+    ferti+=cost;$('ec_'+e.k).textContent=eur(cost)+'/ha';
+    $('gv_'+e.k).style.left=`calc(${Math.min(tot/e.max,1)*100}% - 2px)`;
+    $('gtot_'+e.k).textContent=`Total ${fmt(tot)} u · zone courante ${e.ref[0]} à ${e.ref[1]}`;
+  });
+  let fol=0,folPass=0;const folL=[];
+  FOL.forEach(f=>{const o=S.fol[f[0]];$('fo_'+f[0]).classList.toggle('off',!o.on);
+    const c=o.on?num(o.n)*num(o.p):0;fol+=c;if(o.on){folPass+=num(o.n);folL.push(`${f[1]} x${fmt(num(o.n))}`)}
+    $('fc_'+f[0]).textContent=eur(c)});
+  if(!S.folMix)fol+=folPass*num(S.cF);
+  let phyto=0,phPass=0;
+  PHY.forEach(p=>{const o=S.phy[p[0]],c=num(o.n)*num(o.p);phyto+=c;phPass+=num(o.n);$('ph_'+p[0]).textContent=eur(c)});
+  const f=S.fix,surf=num(S.surf);
+  const sal=surf?num(S.sal.n)*num(S.sal.t)*num(S.sal.h)/surf:0;
+  $('salCost').textContent=num(S.sal.n)?`${eur(sal)}/ha (${eur(sal*surf)} par an sur le blé)`:'aucun';
+  const fixes=num(f.recolte)+num(f.meca)+num(f.mo)+sal+num(f.ferm)+num(f.fg);
+  const total=num(S.sem)+num(S.impl)+ferti+fol+phyto+fixes,rdt=num(S.rdt),pac=num(S.pac),prix=num(S.prix),paille=num(S.paille);
+  const T=TECH.find(t=>t[0]===S.tech)||TECH[1];$('techHint').textContent=T[4];
+  const vente=rdt*prix,ca=vente+paille+pac,res=ca-total;
+  const crt=rdt?total/rdt:0,eq=rdt?(total-pac-paille)/rdt:0;
+  [['sub2',num(S.impl)+num(S.sem)],['sub3',ferti],['sub4',fol],['sub5',phyto],['sub6',fixes]].forEach(([id,v])=>$(id).innerHTML=`${eur(v)}<span>par ha</span>`);
+  const cls=res>=0?'pos':'neg';
+  $('verdict').innerHTML=!rdt?'Indiquez votre rendement à l\'étape 6 pour voir votre résultat.':`Avec <b>${fmt(rdt,1)} t/ha</b> vendues <b>${fmt(prix)} €/t</b>, chaque tonne vous coûte <b>${fmt(crt)} €</b> à produire. PAC comprise, vous ${res>=0?'<b>gagnez':'<b>perdez'} ${eur(Math.abs(res))} par hectare</b>, soit ${eur(Math.abs(res*surf))} sur vos ${fmt(surf)} ha.`;
+  const K=(l,v,c)=>`<div class="kpi ${c||''}"><span>${l}</span><b>${v}</b></div>`,pc=res>=0?'p':'n';
+  $('kpis').innerHTML=K("Coût de production à l'ha",eur(total))+K('Marge nette par ha',sg(res),pc)+K('Marge nette par tonne',rdt?(res>0?'+':res<0?'−':'')+fmt(Math.abs(res/rdt),1)+' €/t':'n.c.',pc);
+  const nTot=S.el.N.on?S.el.N.lines.reduce((t,l)=>t+num(l.v),0):0,q=rdt*10,nr=q?nTot/q:0,nb=$('nratio');
+  if(!nTot||!q){nb.hidden=true}else{nb.hidden=false;const ok=nr<=2;nb.className='nratio'+(ok?' ok':'');
+   nb.innerHTML=`<div class="nv"><b>${fmt(nr,1)}</b><span>unités d'azote<br>par quintal</span></div><div>`+(ok?
+   `<h3>Votre azote est bien valorisé</h3><p>Avec ${fmt(nTot)} unités pour ${fmt(q)} quintaux, vous êtes au niveau des agriculteurs qui optimisent le mieux leur azote (2 unités par quintal ou moins) : l'azote que vous épandez est bien transformé en grain.</p><p>Votre prochain levier de marge est le rendement : chaque quintal gagné améliore votre résultat sans charge supplémentaire.</p>`:
+   `<h3>Une partie de votre azote est perdue</h3><p>Vous apportez ${fmt(nTot)} unités pour ${fmt(q)} quintaux. On sait aujourd'hui que chez les agriculteurs qui optimisent le mieux leur azote, ce ratio est inférieur ou égal à 2. Au-dessus, une partie de l'azote que vous épandez n'est pas assimilée par la culture, et donc perdue.</p><p>L'optimisation de l'azote est donc un levier majeur pour votre exploitation. Cela ne veut pas dire qu'il faut réduire l'azote ou les engrais, mais mettre en place des actions pour transformer chaque unité en grain.</p>`)+`</div>`}
+  const mx=Math.max(total,ca,1);
+  const seg=[['Implantation et semences',num(S.impl)+num(S.sem),'#a3784a'],['Fertilisation',ferti,'#e3a92b'],['Foliaire',fol,'#c47f2a'],['Phytos',phyto,'#5b7f9e'],['Récolte, main d\'œuvre, charges fixes',fixes,'#6b6f66']];
+  $('bars').innerHTML=`<div class="bl"><span>Ce que coûte un hectare</span><span>${eur(total)}</span></div><div class="track">${seg.map(s=>`<i style="width:${s[1]/mx*100}%;background:${s[2]}" title="${s[0]}"></i>`).join('')}</div>
+   <div class="bl"><span>Ce que rapporte un hectare</span><span>${eur(ca)}</span></div><div class="track"><i style="width:${(vente+paille)/mx*100}%;background:#1d6a3a"></i><i style="width:${pac/mx*100}%;background:#86b893"></i></div>
+   <div class="legend">${seg.map(s=>`<span><s style="background:${s[2]}"></s>${s[0]}</span>`).join('')}<span><s style="background:#1d6a3a"></s>Ventes</span><span><s style="background:#86b893"></s>PAC</span></div>`;
+  const L=(k,v,c)=>`<div class="kv${c?' '+c:''}"><span>${k}</span><b>${v}</b></div>`;
+  $('kv').innerHTML=`<div class="sec">Coûts de production, par hectare</div>`+
+   L('Semences',eur(num(S.sem)))+L('Implantation ('+T[1]+')',eur(num(S.impl)))+
+   L('Fertilisation, passages compris',eur(ferti))+L('Foliaire et biostimulants',eur(fol))+L('Phytos ('+fmt(phPass)+' passages)',eur(phyto))+
+   L('Récolte',eur(num(f.recolte)))+L('Autre matériel',eur(num(f.meca)))+L('Votre rémunération',eur(num(f.mo)))+(sal?L('Salariés',eur(sal)):'')+
+   L('Fermage',eur(num(f.ferm)))+L('Frais généraux, assurances',eur(num(f.fg)))+
+   L('Total coûts de production',eur(total),'t')+
+   `<div class="sec">Chiffre d'affaires, par hectare</div>`+
+   L('Vente du blé ('+fmt(rdt,1)+' t × '+fmt(prix)+' €)',eur(vente))+(paille?L('Paille',eur(paille)):'')+L('Aides PAC',eur(pac))+
+   L("Chiffre d'affaires total",eur(ca),'t')+
+   `<div class="sec">Repères</div>`+
+   L('Coût de revient',fmt(crt)+' €/t')+L('Prix de vente minimum avec PAC',fmt(eq)+' €/t')+
+   (()=>{const ls=S.el.N.on?S.el.N.lines.filter(l=>form(ELS[0],l.f)[2]!=='-'):[],u=ls.reduce((a,l)=>a+num(l.v),0);return u?L("Prix moyen de votre unité d'azote",fmt(ls.reduce((a,l)=>a+num(l.v)*num(l.pr),0)/u,2)+' €/u'):''})();
+  const ps=[prix-20,prix,prix+20],rs=[rdt-1,rdt,rdt+1];
+  $('sens').innerHTML=`<thead><tr><th>Rendement</th>${ps.map(p=>`<th>${fmt(p)} €/t</th>`).join('')}</tr></thead><tbody>${rs.map((r,ri)=>`<tr><td>${fmt(r,1)} t/ha</td>${ps.map((p,pi)=>{const v=r*p+paille+pac-total;return `<td class="${v>=0?'pos':'neg'}${ri===1&&pi===1?' cur':''}">${sg(v)}</td>`}).join('')}</tr>`).join('')}</tbody>`;
+  last=`Mon coût de production blé (${fmt(surf)} ha)
+Rendement ${fmt(rdt,1)} t/ha, prix ${fmt(prix)} €/t, PAC ${eur(pac)}/ha
+Implantation : ${T[1]} ${eur(num(S.impl))}/ha + semences ${eur(num(S.sem))}/ha
+Fertilisation : ${lines.join(' ; ')||'aucune'} = ${eur(ferti)}/ha
+Foliaire : ${folL.join(', ')||'aucun'} = ${eur(fol)}/ha
+Phytos : ${fmt(phPass)} passages = ${eur(phyto)}/ha
+Salariés : ${fmt(num(S.sal.n))}${sal?' = '+eur(sal)+'/ha':''}
+Coûts de production ${eur(total)}/ha, CA total ${eur(ca)}/ha
+Ratio azote ${nTot&&q?fmt(nr,1):'n.c.'} u N par quintal
+Coût de revient ${fmt(crt)} €/t, prix minimum avec PAC ${fmt(eq)} €/t
+Marge nette ${sg(res)}/ha, ${sg(res*surf)} sur l'exploitation`;
+  try{localStorage.setItem('coutble-ad7',JSON.stringify(S))}catch(e){}
+}
+
+document.addEventListener('input',e=>{
+  const x=e.target,d=x.dataset;
+  if(x.name==='tech'){S.tech=x.value;S.impl=(TECH.find(t=>t[0]===x.value)||TECH[1])[3];$('impl').value=S.impl}
+  else if(d.on){S.el[d.on].on=x.checked}
+  else if(d.el){const o=S.el[d.el].lines[d.j];if(d.x==='f'){o.f=x.value;const e=ELS.find(z=>z.k===d.el);o.pr=form(e,o.f)[3];drawEls()}else if(d.x==='nm'){o.nm=x.value}else if(d.x==='m'){o.m=x.value}else o[d.x]=num(x.value)}
+  else if(d.fo){S.fol[d.fo].on=x.checked}
+  else if(d.fp){S.fol[d.fp].p=num(x.value)}
+  else if(x.id==='folMix'){S.folMix=x.checked}
+  else if(x.id==='salT'){S.sal.t=num(x.value)}
+  else if(x.id==='salH'){S.sal.h=num(x.value)}
+  else if(d.fix)S.fix[d.fix]=num(x.value);
+  else if(d.ph)S.phy[d.ph].p=num(x.value);
+  else if(x.id)S[x.id]=num(x.value);
+  calc();
+});
+document.addEventListener('change',e=>{const x=e.target;if(x.tagName==='SELECT'||x.type==='checkbox')x.dispatchEvent(new Event('input',{bubbles:true}))},true);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset,st=(o,k,out)=>{o[k]=Math.max(0,num(o[k])+num(d.d));$(out).textContent=o[k];calc()};
+  if(d.step)st(S.phy[d.step],'n','pn_'+d.step);
+  if(d.ap)st(S.el[d.ap].lines[d.j],'n','ap_'+d.ap+'_'+d.j);
+  if(d.addl){const e=ELS.find(z=>z.k===d.addl),o=S.el[d.addl],alt=e.forms.find(x=>x[2]!=='-'&&!o.lines.some(l=>l.f===x[0]))||e.forms[0];o.lines.push({v:Math.round(e.v/3/5)*5||10,f:alt[0],n:1,pr:alt[3]});drawEls();calc()}
+  if(d.lx){S.el[d.lx].lines.splice(+d.j,1);drawEls();calc()}
+  if(d.fs)st(S.fol[d.fs],'n','fn_'+d.fs);
+  if(d.sal){S.sal.n=Math.max(0,num(S.sal.n)+num(d.sal));$('salN').textContent=S.sal.n;calc()}
+});
+fill();
+}
+
+</script>
+</body>
+</html>
